@@ -1,62 +1,23 @@
-# CLAUDE.md — CullApp
+# CullApp
 
-## Proyecto
-**CullApp** — desinstalador estilo AppCleaner para macOS, compatible Mac App Store.
+Desinstalador para macOS: se arrastra una `.app`, detecta sus restos por bundle ID y lo manda todo a la papelera. Objetivo: Mac App Store. Repo: github.com/polidisio/CullApp.
 
-## Nombre y Bundle ID
-- **App:** CullApp
-- **Helper:** CullAppHelper
-- **Bundle ID app:** com.cullapp.CullApp
-- **Bundle ID helper:** com.cullapp.CullApp.PrivilegedHelper
-- **XPC service:** com.cullapp.CullAppHelper
+## Comandos
 
-## Objetivo
-- Publicar en la **Mac App Store**
-- Drag & drop .app sobre ventana → detecta y elimina residuos
-- Privileged helper via **SMJobBless** para archivos root (/Library)
-- Smart detection por bundle identifier
-
-## Restricciones App Store
-- ❌ Finder Sync Extension → Apple lo rechaza
-- ❌ NSAppleScript admin → prohibido
-- ✅ SMJobBless helper → sí permitido
-- ✅ Drag & drop sobre ventana
-- ✅ NSWorkspace.shared.moveToTrash() para .app
-- ✅ Acceso ~/Library/* (sandbox) para leftovers
-
-## Stack
-- SwiftUI + MVVM con @Observable
-- Xcode 26 / macOS 14+
-- OpenCode como agente en Mac mini
-- xcodegen para generar .xcodeproj
-
-## Ubicación
-- Mac mini: `/Users/clot/Projects/CullApp/`
-- SSH: `ssh -i ~/.ssh/id_rsa_remote clot@192.168.1.201`
-- GitHub: https://github.com/polidisio/CullApp
+```bash
+xcodegen generate
+xcodebuild -project CullApp.xcodeproj -scheme CullApp -configuration Debug build
+```
 
 ## Arquitectura
 
-```
-CullApp.app (sandbox)
-  ├── SwiftUI drop zone
-  ├── FileScanner → detecta residuos por bundle ID
-  └── XPC Client → com.cullapp.CullAppHelper
-                        └── PrivilegedHelper (root)
-                            └── borra archivos root → Trash
-```
+App en sandbox (`Sources/App`: `FileScanner` busca restos) -> XPC (`Sources/Shared/XPCProtocol.swift`) -> `PrivilegedHelper` (root) para los archivos de `/Library`.
 
-## Métricas v1
-- [ ] App compila y arranca ✅
-- [ ] Drop .app → muestra archivos a eliminar
-- [ ] Confirmación antes de eliminar
-- [ ] Archivos van a Trash
-- [ ] Privileged helper instala via SMJobBless
-- [ ] Archivos root → helper
-- [ ] Submit App Store
+- App `com.cullapp.CullApp`, helper `com.cullapp.CullApp.PrivilegedHelper`, servicio XPC `com.cullapp.CullAppHelper`. Si cambia uno, cambian los tres sitios que lo citan.
 
-## Flujo de trabajo
-1. OpenCode spike → arquitectura SMJobBless ✅
-2. Spec y proyecto base ✅
-3. Código v1 → en desarrollo
-4. Review con Jose antes de cada commit
+## Reglas del proyecto
+
+- Nada se borra: todo va a la papelera y tras confirmación del usuario.
+- Descartados porque Apple los rechaza: Finder Sync Extension y NSAppleScript con permisos de administrador.
+- El helper se instala con SMJobBless.
+- Enseñar el cambio a Jose antes de cada commit.
